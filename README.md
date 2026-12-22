@@ -10,7 +10,7 @@ FastAPI + PostgreSQL 16: приём показаний, уровни `raw → 1m
    Copy-Item .env.example .env
    notepad .env
    ```
-   Замените `API_KEY=change-me-in-production` на собственный ключ. Для локального запуска можно оставить тестовые данные PostgreSQL, но при доступе с других компьютеров обязательно смените `POSTGRES_PASSWORD` **и пароль в `DATABASE_URL`**. Ключ и пароли не публикуйте.
+   Замените `API_KEY=change-me-in-production` на собственный ключ, обязательно смените `POSTGRES_PASSWORD` **и пароль в `DATABASE_URL`**. 
 3. Запустите:
    ```powershell
    docker compose up --build -d
@@ -36,8 +36,6 @@ docker compose exec app python scripts/evaluate_score.py
 
 Тесты создают **свою временную базу**, проверяют запись, повторную доставку, права доступа и защиту исторического агрегата после удаления части источника, затем удаляют временную базу. `score_evaluation.json` формируется в `measurements/`: это смешанная оценка (модель хранения/точности + SQL-замер текущей БД + четыре API-проверки), **не** единый промышленный бенчмарк. Порог времени запроса — 100 мс, число строк и сырые времена сохранены рядом с Score. Не сравнивайте оценку для маленькой демобазы с производительностью на 432 000 строках.
 
-Фактические снимки локально запущенного приложения: [дашборд](docs/screenshots/dashboard.png), [часовой график](docs/screenshots/readings_hour.png), [метрики](docs/screenshots/metrics.png). Числа на снимках относятся к демоданным; 99,73% на странице метрик — **расчётная экономия модели**, не измеренная экономия демобазы.
-
 ### Остановка и данные
 
 ```powershell
@@ -59,26 +57,6 @@ docker compose down
 3. В `.env` задайте `DATABASE_URL=postgresql+asyncpg://postgres:ВАШ_ПАРОЛЬ@localhost:5432/sensors_db` (специальные символы в пароле должны быть URL-кодированы) и `API_KEY`.
 4. Запустите `.\.venv\Scripts\python.exe -m uvicorn src.app.main:app --host 127.0.0.1 --port 8000`, откройте адреса выше. В другом PowerShell установите `API_KEY` из `.env` и выполните `.\.venv\Scripts\python.exe scripts/seed_demo.py`.
 5. Для тестов задайте `DATABASE_URL` в окружении на доступную базу PostgreSQL **с правом создавать временные базы**: `$env:DATABASE_URL='postgresql+asyncpg://postgres:ПАРОЛЬ@localhost:5432/postgres'`; затем `.\.venv\Scripts\python.exe -m pytest -q`. Для расчёта Score вместо `postgres` укажите имя базы, куда загружены демоданные.
-
-## Повторное развёртывание у другого человека
-
-Другой пользователь скачивает проект, создаёт **свой** `.env` из `.env.example`, ставит Docker Desktop, выполняет команды из первого раздела и открывает `http://localhost:8000`. Пароли, локальная база и Docker volume **не передаются через GitHub**; `seed_demo.py` создаёт данные на его машине. Для доступа по сети вместо localhost потребуется отдельно продумать аутентификацию чтения, TLS и правила межсетевого экрана: текущий Compose рассчитан на локальную демонстрацию.
-
-## Публикация на GitHub (сделать самостоятельно)
-
-Создайте на GitHub **пустой** репозиторий (без автосоздания README), затем в PowerShell в корне проекта:
-
-```powershell
-git init
-git add .
-git status
-git commit -m "Initial sensor storage project"
-git branch -M main
-git remote add origin https://github.com/ВАШ_ЛОГИН/ИМЯ_РЕПОЗИТОРИЯ.git
-git push -u origin main
-```
-
-Перед `git commit` убедитесь, что `.env`, `.venv/`, ключи и дампы БД **не попали в `git status`** (`.env` указан в `.gitignore`). При авторизации используйте вход в браузере или Git Credential Manager; пароль аккаунта GitHub в терминал не вставляйте. После публикации впишите реальный URL в приложение пояснительной записки и пересоберите DOCX/PDF. Я **ничего не загружал на GitHub**.
 
 ## Особенности реализации
 
