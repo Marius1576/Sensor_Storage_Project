@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Показания</h1>
+<div class="panel">
+  <h2>Запрос показаний</h2>
+  <div class="form-grid">
+    <label>Датчик
+      <select id="sensor-select"></select>
+    </label>
+    <label>Уровень детализации
+      <select id="level-select">
+        <option value="raw">raw (сырые)</option>
+        <option value="1min">1min (1 минута)</option>
+        <option value="1hour">1hour (1 час)</option>
+        <option value="1day">1day (1 сутки)</option>
+      </select>
+    </label>
+    <label>От (ISO/локально)<input id="from-ts" type="datetime-local"></label>
+    <label>До (ISO/локально)<input id="to-ts" type="datetime-local"></label>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="loadReadings()">Загрузить</button>
+    <button class="btn secondary" onclick="seedDemo()">Сгенерировать демо-данные</button>
+    <input id="api-key" type="password" placeholder="X-API-Key (для генерации)">
+  </div>
+  <div id="readings-meta" class="muted"></div>
+</div>
+
+<div class="panel">
+  <h2>График</h2>
+  <canvas id="chart" height="100"></canvas>
+</div>
+
+<div class="panel">
+  <h2>Таблица (первые 200 строк)</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead id="tbl-head"></thead>
+      <tbody id="tbl-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<pre id="result" class="result"></pre>
+<script>
+let chart;
+async function loadSensors(){
+  const r = await fetch('/api/sensors');
+  const list = await r.json();
+  const sel = document.getElementById('sensor-select');
+  sel.innerHTML = '';
+  for(const s of list){
+    const o = document.createElement('option');
+    o.value = s.id; o.textContent = `#${s.id} ${s.name} (${s.unit})`;
+    sel.appendChild(o);
+  }
+}
+async function loadReadings(){
+  const sensorId = document.getElementById('sensor-select').value;
+  const level = document.getElementById('level-select').value;
+  const from = document.getElementById('from-ts').value;
+  const to = document.getElementById('to-ts').value;
+  if(!sensorId){ document.getElementById('result').textContent = 'Нет датчиков. Создайте датчик на вкладке "Датчики".'; return; }
+  const params = new URLSearchParams({sensor_id: sensorId, level: level, limit: '5000'});
+  if(from) params.set('from', new Date(from).toISOString());
+  if(to) params.set('to', new Date(to).toISOString());
+  const r = await fetch('/api/readings?' + params.toString());
+  const d = await r.json();
+  document.getElementById('readings-meta').textContent = `Получено точек: ${d.count} (уровень ${d.level})`;
+  renderTable(d);
+  renderChart(d);
+}
+function renderTable(d){
+  const head = document.getElementById('tbl-head');
+  const body = document.getElementById('tbl-body');
+  body.innerHTML = '';
+  if(d.level === 'raw'){
+    head.innerHTML = '<tr><th>Время (UTC)</th><th>Значение</th></tr>';
+    for(const row of d.items.slice(0,200)){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${row.ts}</td><td>${Number(row.value).toFixed(4)}</td>`;
+      body.appendChild(tr);
+    }
+  } else {
+    head.innerHTML = '<tr><th>Начало интервала (UTC)</th><th>Avg</th><th>Min</th><th>Max</th><th>Count</th></tr>';
+    for(const row of d.items.slice(0,200)){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${row.ts}</td><td>${Number(row.avg).toFixed(4)}</td><td>${Number(row.min).toFixed(4)}</td><td>${Number(row.max).toFixed(4)}</td><td>${row.count}</td>`;
+      body.appendChild(tr);
+    }
+  }
+}
+function renderChart(d){
+  const ctx = document.getElementById('chart');
+  const labels = d.items.map(x => x.ts.replace('T',' ').replace('+00:00',''));
+  let datasets;
+  if(d.level === 'raw'){
+    datasets = [{label:'Значение', data:d.items.map(x=>x.value), borderWidth:1, pointRadius:0, tension:0.1}];
+  } else {
+    datasets = [
+      {label:'Avg', data:d.items.map(x=>x.avg), borderWidth:1.5, pointRadius:0, tension:0.1},
+      {label:'Min', data:d.items.map(x=>x.min), borderWidth:1, pointRadius:0, borderDash:[4,4], tension:0.1},
+      {label:'Max', data:d.items.map(x=>x.max), borderWidth:1, pointRadius:0, borderDash:[4,4], tension:0.1},
+    ];
+  }
+  if(chart) chart.destroy();
+  chart = new Chart(ctx, {type:'line', data:{labels, datasets}, options:{animation:false, responsive:true, interaction:{mode:'index',intersect:false}, scales:{x:{ticks:{maxTicksLimit:12}}}}});
+}
+
+async function seedDemo(){
+  const key = document.getElementById('api-key').value;
+  const resBox = document.getElementById('result');
+  const sensorId = parseInt(document.getElementById('sensor-select').value);
+  if(!sensorId){ resBox.textContent = 'Сначала создайте датчик.'; return; }
+  resBox.textContent = 'Генерация 720 точек (12 часов, шаг 1 мин)...';
+  const now = Date.now();
+  const readings = [];
+  let value = 60 + Math.random()*10;
+  for(let i=720; i>=0; i--){
+    const ts = new Date(now - i*60*1000).toISOString();
+    value = value + (Math.random()-0.5)*2;
+    value = Math.max(20, Math.min(100, value));
+    readings.push({sensor_id: sensorId, ts: ts, value: Number(value.toFixed(3))});
+  }
+  try{
+    const r = await fetch('/api/readings/batch', {method:'POST', headers:{'Content-Type':'application/json','X-API-Key':key}, body: JSON.stringify({readings})});
+    const d = await r.json();
+    resBox.textContent = 'Загрузка: ' + JSON.stringify(d) + '\nЗапуск прореживания...';
+    const r2 = await fetch('/api/rollup/run', {method:'POST', headers:{'Content-Type':'application/json','X-API-Key':key}, body: JSON.stringify({levels:['1min','1hour','1day']})});
+    const d2 = await r2.json();
+    resBox.textContent = 'Загрузка: ' + JSON.stringify(d) + '\nПрореживание: ' + JSON.stringify(d2);
+    loadReadings();
+  }catch(e){ resBox.textContent = 'Ошибка: ' + e; }
+}
+loadSensors().then(loadReadings);
+</script>
+{% endblock %}

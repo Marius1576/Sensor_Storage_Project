@@ -1,0 +1,60 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h1>Дашборд</h1>
+<div class="cards">
+  <div class="card"><div class="card-label">Датчиков</div><div class="card-value" id="c-sensors">-</div></div>
+  <div class="card"><div class="card-label">Сырых записей (raw)</div><div class="card-value" id="c-raw">-</div></div>
+  <div class="card"><div class="card-label">Агрегатов (rollup)</div><div class="card-value" id="c-rollup">-</div></div>
+  <div class="card"><div class="card-label">Общий размер БД</div><div class="card-value" id="c-size">-</div></div>
+</div>
+
+<div class="panel">
+  <h2>Состояние по уровням хранения</h2>
+  <table class="table" id="levels-table">
+    <thead><tr><th>Уровень</th><th>Количество записей</th><th>Политика хранения</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>Быстрые действия</h2>
+  <div class="actions">
+    <input id="api-key" type="password" placeholder="X-API-Key (для операций записи)">
+    <button class="btn" onclick="runRollup()">Запустить прореживание</button>
+    <button class="btn secondary" onclick="loadStats()">Обновить метрики</button>
+  </div>
+  <pre id="action-result" class="result"></pre>
+</div>
+<script>
+const retention = {raw: '7 дней', '1min': '90 дней', '1hour': '730 дней (2 года)', '1day': '3650 дней (10 лет)'};
+async function loadStats(){
+  const r = await fetch('/api/stats/storage');
+  const d = await r.json();
+  document.getElementById('c-sensors').textContent = d.sensors_count;
+  document.getElementById('c-raw').textContent = d.raw_count.toLocaleString('ru-RU');
+  document.getElementById('c-rollup').textContent = d.rollup_count.toLocaleString('ru-RU');
+  document.getElementById('c-size').textContent = d.total_size_pretty;
+  const tbody = document.querySelector('#levels-table tbody');
+  tbody.innerHTML = '';
+  const order = ['raw','1min','1hour','1day'];
+  for(const lvl of order){
+    const cnt = d.per_level[lvl] || 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span class="badge">${lvl}</span></td><td>${cnt.toLocaleString('ru-RU')}</td><td>${retention[lvl]||'-'}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+async function runRollup(){
+  const key = document.getElementById('api-key').value;
+  const resBox = document.getElementById('action-result');
+  resBox.textContent = 'Выполняется...';
+  try{
+    const r = await fetch('/api/rollup/run', {method:'POST', headers:{'Content-Type':'application/json','X-API-Key':key}, body: JSON.stringify({levels:['1min','1hour','1day']})});
+    const d = await r.json();
+    resBox.textContent = JSON.stringify(d, null, 2);
+    loadStats();
+  }catch(e){ resBox.textContent = 'Ошибка: ' + e; }
+}
+loadStats();
+</script>
+{% endblock %}

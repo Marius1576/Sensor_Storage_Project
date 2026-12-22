@@ -1,0 +1,5 @@
+level,description,interval_sec,retention_days,points_per_sensor_per_day,points_total_per_day,bytes_per_row,size_mb_per_day,projected_points_retention,projected_size_mb,projected_size_gb
+raw,Сырые показания,1,7,86400,432000,59,24.307,3024000,170.15,0.1662
+1min,1-минутные агрегаты,60,90,1440,7200,91,0.625,648000,56.24,0.0549
+1hour,1-часовые агрегаты,3600,730,24,120,91,0.01,87600,7.6,0.0074
+1day,Суточные агрегаты,86400,3650,1,5,91,0.0,18250,1.58,0.0015

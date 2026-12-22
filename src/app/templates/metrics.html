@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Метрики хранилища</h1>
+<div class="cards">
+  <div class="card"><div class="card-label">Raw (байт)</div><div class="card-value" id="m-raw-size">-</div></div>
+  <div class="card"><div class="card-label">Rollup (байт)</div><div class="card-value" id="m-rollup-size">-</div></div>
+  <div class="card"><div class="card-label">Всего</div><div class="card-value" id="m-total-size">-</div></div>
+  <div class="card"><div class="card-label">Экономия (оценка)</div><div class="card-value" id="m-savings">-</div></div>
+</div>
+
+<div class="panel">
+  <h2>Фактическое состояние БД</h2>
+  <table class="table">
+    <thead><tr><th>Уровень</th><th>Записей</th><th>Примечание</th></tr></thead>
+    <tbody id="levels-body"></tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>По датчикам</h2>
+  <table class="table">
+    <thead><tr><th>ID</th><th>Имя</th><th>Ед.</th><th>Raw записей</th><th>Rollup записей</th></tr></thead>
+    <tbody id="sensors-body"></tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>Расчётная экономия (модель из главы 2)</h2>
+  <p class="muted">Расчёт для 5 датчиков, 1 измерение/сек, горизонт 10 лет. Значения взяты из <code>measurements/measurement_results.json</code>.</p>
+  <table class="table" id="model-table">
+    <thead><tr><th>Уровень</th><th>Интервал</th><th>Хранение</th><th>Точек/сутки (всего)</th><th>Объём за период хранения</th></tr></thead>
+    <tbody id="model-body"></tbody>
+  </table>
+  <div id="model-summary" class="muted" style="margin-top:10px;"></div>
+</div>
+
+<div class="actions"><button class="btn" onclick="load()">Обновить</button></div>
+
+<script>
+const notes = {raw:'Сырые показания (детальный уровень)', '1min':'Агрегаты 1 минута (avg/min/max/count)', '1hour':'Агрегаты 1 час', '1day':'Агрегаты 1 сутки'};
+async function load(){
+  const r = await fetch('/api/stats/storage');
+  const d = await r.json();
+  document.getElementById('m-raw-size').textContent = d.raw_size_pretty;
+  document.getElementById('m-rollup-size').textContent = d.rollup_size_pretty;
+  document.getElementById('m-total-size').textContent = d.total_size_pretty;
+
+  const tbody = document.getElementById('levels-body');
+  tbody.innerHTML = '';
+  for(const lvl of ['raw','1min','1hour','1day']){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span class="badge">${lvl}</span></td><td>${(d.per_level[lvl]||0).toLocaleString('ru-RU')}</td><td>${notes[lvl]||''}</td>`;
+    tbody.appendChild(tr);
+  }
+  const sb = document.getElementById('sensors-body');
+  sb.innerHTML = '';
+  for(const s of d.per_sensor){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${s.id}</td><td>${s.name}</td><td>${s.unit}</td><td>${s.raw_count.toLocaleString('ru-RU')}</td><td>${s.rollup_count.toLocaleString('ru-RU')}</td>`;
+    sb.appendChild(tr);
+  }
+  loadModel();
+}
+async function loadModel(){
+  try{
+    const r = await fetch('/static/measurement_results.json');
+    if(!r.ok) throw new Error('no');
+    const m = await r.json();
+    const mb = document.getElementById('model-body');
+    mb.innerHTML = '';
+    for(const l of m.levels){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><span class="badge">${l.level}</span></td><td>${l.interval_sec} с</td><td>${l.retention_days} дн.</td><td>${l.points_total_per_day.toLocaleString('ru-RU')}</td><td>${l.projected_size_mb.toLocaleString('ru-RU')} МБ</td>`;
+      mb.appendChild(tr);
+    }
+    const s = m.storage_summary;
+    document.getElementById('m-savings').textContent = s.savings_pct + '%';
+    document.getElementById('model-summary').innerHTML =
+      `<b>Итого (многоуровневое):</b> ${s.multi_level_total_mb} МБ (${s.multi_level_total_gb} ГБ) за весь горизонт хранения. `+
+      `<b>Только raw за 10 лет:</b> ${s.raw_only_10years_mb.toLocaleString('ru-RU')} МБ (${s.raw_only_10years_tb} ТБ). `+
+      `<b>Экономия:</b> ${s.savings_pct}% (в ${s.savings_ratio} раз).`;
+  }catch(e){
+    document.getElementById('model-summary').textContent = 'Файл measurement_results.json не найден в /static (скопируйте measurements/measurement_results.json в src/app/static/ для отображения).';
+  }
+}
+load();
+</script>
+{% endblock %}

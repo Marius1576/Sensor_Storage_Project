@@ -1,0 +1,59 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h1>Датчики</h1>
+<div class="panel">
+  <h2>Добавить датчик</h2>
+  <div class="form-grid">
+    <label>Имя (уникальное)<input id="s-name" placeholder="temperature_boiler_1"></label>
+    <label>Тип<input id="s-type" placeholder="temperature"></label>
+    <label>Единица<input id="s-unit" placeholder="°C"></label>
+    <label>Расположение<input id="s-location" placeholder="Цех №1, котёл А"></label>
+    <label class="full">Описание<input id="s-desc" placeholder="Датчик температуры воды в котле"></label>
+  </div>
+  <div class="actions">
+    <input id="api-key" type="password" placeholder="X-API-Key">
+    <button class="btn" onclick="createSensor()">Создать</button>
+  </div>
+  <pre id="create-result" class="result"></pre>
+</div>
+
+<div class="panel">
+  <h2>Список датчиков</h2>
+  <table class="table">
+    <thead><tr><th>ID</th><th>Имя</th><th>Тип</th><th>Ед.</th><th>Расположение</th><th>Создан</th></tr></thead>
+    <tbody id="sensors-body"></tbody>
+  </table>
+</div>
+
+<script>
+async function loadSensors(){
+  const r = await fetch('/api/sensors');
+  const list = await r.json();
+  const tbody = document.getElementById('sensors-body');
+  tbody.innerHTML = '';
+  for(const s of list){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${s.id}</td><td>${s.name}</td><td>${s.type}</td><td>${s.unit}</td><td>${s.location||''}</td><td>${new Date(s.created_at).toLocaleString('ru-RU')}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+async function createSensor(){
+  const key = document.getElementById('api-key').value;
+  const payload = {
+    name: document.getElementById('s-name').value.trim(),
+    type: document.getElementById('s-type').value.trim(),
+    unit: document.getElementById('s-unit').value.trim(),
+    location: document.getElementById('s-location').value.trim(),
+    description: document.getElementById('s-desc').value.trim()
+  };
+  const resBox = document.getElementById('create-result');
+  try{
+    const r = await fetch('/api/sensors', {method:'POST', headers:{'Content-Type':'application/json','X-API-Key':key}, body: JSON.stringify(payload)});
+    const d = await r.json();
+    resBox.textContent = JSON.stringify(d, null, 2);
+    if(r.ok){ loadSensors(); }
+  }catch(e){ resBox.textContent = 'Ошибка: ' + e; }
+}
+loadSensors();
+</script>
+{% endblock %}

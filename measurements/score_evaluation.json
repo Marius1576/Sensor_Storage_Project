@@ -1,0 +1,33 @@
+{
+  "scope": "Mixed: 10-year storage/accuracy model; SQL on actual database; API smoke checks",
+  "not_comparable_as_one_experiment": true,
+  "raw_rows_benchmarked": 3617,
+  "query_times_ms": [
+    14.468299996224232,
+    13.041300000622869,
+    10.817700007464737,
+    14.767100001336075,
+    10.88319999689702
+  ],
+  "median_query_time_ms": 13.041300000622869,
+  "performance_target_ms": 100,
+  "api_checks": {
+    "health": true,
+    "sensors": true,
+    "readings_validation": true,
+    "storage_stats": true
+  },
+  "weights": {
+    "storage": 0.3543952546038054,
+    "accuracy": 0.31094600745612416,
+    "performance": 0.18428240843550317,
+    "usability": 0.1503763295045672
+  },
+  "normalized": {
+    "storage": 0.9973000000000001,
+    "accuracy": 0.9545397,
+    "performance": 1,
+    "usability": 1.0
+  },
+  "score": 0.984907434029812
+}

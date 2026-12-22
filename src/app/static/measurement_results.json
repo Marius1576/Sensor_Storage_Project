@@ -1,0 +1,158 @@
+{
+  "scenario": {
+    "sensors": 5,
+    "sensor_names": [
+      "temperature_boiler",
+      "pressure_line_a",
+      "vibration_motor_1",
+      "current_pump_2",
+      "flow_gas_main"
+    ],
+    "frequency_sec": 1,
+    "period": "24 hours (86400 seconds)",
+    "raw_points_per_sensor": 86400,
+    "raw_points_total": 432000
+  },
+  "levels": [
+    {
+      "level": "raw",
+      "description": "Сырые показания",
+      "interval_sec": 1,
+      "retention_days": 7,
+      "points_per_sensor_per_day": 86400,
+      "points_total_per_day": 432000,
+      "bytes_per_row": 59,
+      "size_mb_per_day": 24.307,
+      "projected_points_retention": 3024000,
+      "projected_size_mb": 170.15,
+      "projected_size_gb": 0.1662
+    },
+    {
+      "level": "1min",
+      "description": "1-минутные агрегаты",
+      "interval_sec": 60,
+      "retention_days": 90,
+      "points_per_sensor_per_day": 1440,
+      "points_total_per_day": 7200,
+      "bytes_per_row": 91,
+      "size_mb_per_day": 0.625,
+      "projected_points_retention": 648000,
+      "projected_size_mb": 56.24,
+      "projected_size_gb": 0.0549
+    },
+    {
+      "level": "1hour",
+      "description": "1-часовые агрегаты",
+      "interval_sec": 3600,
+      "retention_days": 730,
+      "points_per_sensor_per_day": 24,
+      "points_total_per_day": 120,
+      "bytes_per_row": 91,
+      "size_mb_per_day": 0.01,
+      "projected_points_retention": 87600,
+      "projected_size_mb": 7.6,
+      "projected_size_gb": 0.0074
+    },
+    {
+      "level": "1day",
+      "description": "Суточные агрегаты",
+      "interval_sec": 86400,
+      "retention_days": 3650,
+      "points_per_sensor_per_day": 1,
+      "points_total_per_day": 5,
+      "bytes_per_row": 91,
+      "size_mb_per_day": 0.0,
+      "projected_points_retention": 18250,
+      "projected_size_mb": 1.58,
+      "projected_size_gb": 0.0015
+    }
+  ],
+  "storage_summary": {
+    "raw_only_10years_mb": 88721.47,
+    "raw_only_10years_tb": 0.0846,
+    "multi_level_total_mb": 235.57,
+    "multi_level_total_gb": 0.23,
+    "savings_pct": 99.73,
+    "savings_ratio": 376.62
+  },
+  "quality_temperature_boiler": [
+    {
+      "level": "1min",
+      "bucket_sec": 60,
+      "points": 1440,
+      "compression_ratio": 60.0,
+      "bucket_avg": {
+        "rmse": 0.45884,
+        "mae": 0.358331,
+        "mape_pct": 0.454603,
+        "max_error": 11.171552
+      },
+      "decimation": {
+        "rmse": 0.638813,
+        "mae": 0.499168,
+        "mape_pct": 0.633368,
+        "max_error": 11.400245
+      },
+      "lttb": {
+        "rmse": 0.948929,
+        "mae": 0.673618,
+        "mape_pct": 0.854317,
+        "max_error": 11.248824
+      }
+    },
+    {
+      "level": "1hour",
+      "bucket_sec": 3600,
+      "points": 24,
+      "compression_ratio": 3600.0,
+      "bucket_avg": {
+        "rmse": 0.490211,
+        "mae": 0.38366,
+        "mape_pct": 0.486708,
+        "max_error": 11.320646
+      },
+      "decimation": {
+        "rmse": 0.698203,
+        "mae": 0.555002,
+        "mape_pct": 0.706817,
+        "max_error": 11.11847
+      },
+      "lttb": {
+        "rmse": 4.517661,
+        "mae": 3.677954,
+        "mape_pct": 4.648743,
+        "max_error": 14.182267
+      }
+    },
+    {
+      "level": "1day",
+      "bucket_sec": 86400,
+      "points": 1,
+      "compression_ratio": 86400.0,
+      "bucket_avg": {
+        "rmse": 1.818932,
+        "mae": 1.58324,
+        "mape_pct": 2.009102,
+        "max_error": 11.692765
+      },
+      "decimation": {
+        "rmse": 1.928721,
+        "mae": 1.648147,
+        "mape_pct": 2.075284,
+        "max_error": 12.334209
+      },
+      "lttb": {
+        "rmse": 2.144469,
+        "mae": 1.901018,
+        "mape_pct": 2.41605,
+        "max_error": 11.563568
+      }
+    }
+  ],
+  "aggregation_performance": {
+    "rollup_1min_5sensors_1day_ms": 1.34,
+    "rollup_1hour_5sensors_1day_ms": 0.47,
+    "rollup_1day_5sensors_1day_ms": 0.43,
+    "raw_points_total_1day": 432000
+  }
+}
