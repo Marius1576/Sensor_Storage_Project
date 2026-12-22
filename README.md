@@ -1,6 +1,6 @@
 # Хранение показаний датчиков с многоуровневым прореживанием
 
-FastAPI + PostgreSQL 16: приём показаний, уровни `raw → 1min → 1hour → 1day`, графики, политика хранения и API. Пояснительная записка — `docs/poyasnitelnaya_zapiska.pdf`.
+FastAPI + PostgreSQL 16: приём показаний, уровни `raw → 1min → 1hour → 1day`, графики, политика хранения и API.
 
 ## Быстрый запуск на Windows через Docker Desktop
 
